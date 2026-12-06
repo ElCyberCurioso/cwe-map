@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Atlas CWE</title>
-<meta name="description" content="Mapa interactivo de todas las CWE (Common Weakness Enumeration) de MITRE: descripción, CVEs reales y relaciones entre debilidades.">
+<meta name="description" content="Mapa interactivo de todas las CWE (Common Weakness Enumeration) de MITRE: descripción, CVEs reales y relaciones entre debilidades. Interactive map of every MITRE CWE.">
 <meta property="og:title" content="Atlas CWE">
 <meta property="og:description" content="Mapa interactivo de todas las CWE de MITRE, con CVEs reales y relaciones.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -16,7 +16,7 @@
    IDEA: un plano de emplazamiento — cada pilar CWE es una isla de hormigón con sus debilidades alrededor.
    PICTURE: el mapa a pantalla completa; el detalle se abre como ficha lateral.
    COLOUR and TYPE: blanco/negro, planos de hormigón, color por pilar; amarillo de seguridad solo para la selección. Hanken Grotesk.
-   LAYOUT: título discreto en una esquina, mapa a sangre, ficha a la derecha (abajo en móvil). */
+   LAYOUT: columna lateral discreta a la izquierda, mapa a sangre, ficha a la derecha (abajo en móvil). */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#121212,#ecebe6);--ink2:light-dark(#5b5b58,#a9a8a2);--card:light-dark(#ffffff,#20201f);--rule:light-dark(#d8d8d4,#3b3b39);--soft:light-dark(#f1f1ee,#262625);--yellow:#ffe600}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -38,15 +38,19 @@ button{cursor:pointer}
 #load p{margin:0;color:var(--ink2)}
 #load.done{opacity:0;pointer-events:none}
 </style>
-<canvas id="map" aria-label="Mapa de todas las CWE agrupadas por pilar. Usa el buscador para navegar con teclado."></canvas>
+<canvas id="map" data-ta="mapAria"></canvas>
 <div id="load"><p id="loadmsg">Cargando el catálogo CWE…</p></div>
 
 <style>
 .side{position:fixed;top:16px;left:16px;bottom:16px;width:340px;display:flex;flex-direction:column;gap:12px;z-index:10;pointer-events:none}
 .side>*{pointer-events:auto}
 .top{padding:14px 16px 12px;flex:none}
+.hrow{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .top h1{margin:0;font-size:22px;line-height:1.1;font-weight:700;letter-spacing:-.01em}
-.top .sub{margin:2px 0 10px;color:var(--ink2);font-size:14px}
+.lang{display:flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden;flex:none}
+.lang button{border:0;background:var(--bg);height:32px;min-width:44px;padding:0 10px;font-size:13px;font-weight:700}
+.lang button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.top .sub{margin:4px 0 10px;color:var(--ink2);font-size:14px}
 .sbox{position:relative}
 .sbox input{width:100%;height:44px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);padding:0 12px;font-size:16px}
 .sbox input::placeholder{color:var(--ink2)}
@@ -66,22 +70,28 @@ button{cursor:pointer}
 </style>
 <div class="side">
 <header class="top card">
-  <h1>Atlas CWE</h1>
-  <p class="sub" id="sub">Todas las debilidades del catálogo MITRE, agrupadas por pilar.</p>
+  <div class="hrow">
+    <h1>Atlas CWE</h1>
+    <div class="lang" role="group" data-ta="langAria">
+      <button data-lang="es" aria-pressed="true" lang="es">ES</button>
+      <button data-lang="en" aria-pressed="false" lang="en">EN</button>
+    </div>
+  </div>
+  <p class="sub" id="sub"></p>
   <div class="sbox">
-    <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Busca CWE, término o CVE" aria-label="Buscar CWE o CVE" aria-controls="res">
+    <input id="q" type="search" autocomplete="off" spellcheck="false" data-tp="ph" data-ta="searchAria" aria-controls="res">
     <ul id="res" class="card" role="listbox" hidden></ul>
   </div>
-  <div class="chips" role="group" aria-label="Filtros">
-    <button class="chip" data-abs="P" aria-pressed="true">Pilar</button>
-    <button class="chip" data-abs="C" aria-pressed="true">Clase</button>
-    <button class="chip" data-abs="B" aria-pressed="true">Base</button>
-    <button class="chip" data-abs="V" aria-pressed="true">Variante</button>
-    <button class="chip" data-abs="X" aria-pressed="true">Compuesta</button>
+  <div class="chips" role="group">
+    <button class="chip" data-abs="P" aria-pressed="true"></button>
+    <button class="chip" data-abs="C" aria-pressed="true"></button>
+    <button class="chip" data-abs="B" aria-pressed="true"></button>
+    <button class="chip" data-abs="V" aria-pressed="true"></button>
+    <button class="chip" data-abs="X" aria-pressed="true"></button>
     <button class="chip ghost" id="fTop" aria-pressed="false">Top 25 · 2025</button>
-    <button class="chip ghost" id="fCve" aria-pressed="false">Con CVEs</button>
+    <button class="chip ghost" id="fCve" aria-pressed="false" data-t="withCve"></button>
   </div>
-  <div class="quick">Prueba: <button data-go="79">XSS</button><button data-go="89">SQLi</button><button data-go="918">SSRF</button><button data-go="639">IDOR</button><button data-go="502">Deserialización</button><button data-go="1462">Sesiones (5.0)</button> · <span id="count"></span></div>
+  <div class="quick"><span data-t="try"></span> <button data-go="79">XSS</button><button data-go="89">SQLi</button><button data-go="918">SSRF</button><button data-go="639">IDOR</button><button data-go="502" data-t="deser"></button><button data-go="1462" data-t="sess"></button> · <span id="count"></span></div>
 </header>
 
 <style>
@@ -101,16 +111,17 @@ button{cursor:pointer}
 .legend a{color:inherit}
 </style>
 <details class="legend card" id="legend" open>
-  <summary>Pilares (vista 1000)</summary>
+  <summary data-t="pillars"></summary>
   <ul id="plist"></ul>
-  <div class="sizes" aria-label="Tamaño según nivel de abstracción">
-    <span><i style="width:30px;height:30px"></i>Pilar</span><span><i style="width:21px;height:21px"></i>Clase</span><span><i style="width:15px;height:15px"></i>Base</span><span><i style="width:11px;height:11px"></i>Variante</span>
+  <div class="sizes">
+    <span><i style="width:30px;height:30px"></i><b data-abs-l="P"></b></span><span><i style="width:21px;height:21px"></i><b data-abs-l="C"></b></span><span><i style="width:15px;height:15px"></i><b data-abs-l="B"></b></span><span><i style="width:11px;height:11px"></i><b data-abs-l="V"></b></span>
   </div>
-  <p class="cred" id="cred">Datos: MITRE CWE. Textos oficiales en inglés.</p>
+  <p class="cred" id="cred"></p>
 </details>
 </div>
 
 <style>
+.sizes b{font-weight:400}
 .zoom{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:6px;z-index:9;transition:right .25s}
 body.open .zoom{right:452px}
 .zoom button{width:44px;height:44px;border:1px solid var(--rule);border-radius:8px;background:var(--card);font-size:20px;font-weight:600;line-height:1}
@@ -121,9 +132,9 @@ body.open .zoom{right:452px}
 #tip span{color:var(--ink2)}
 </style>
 <div class="zoom">
-  <button id="zin" aria-label="Acercar">+</button>
-  <button id="zout" aria-label="Alejar">−</button>
-  <button id="zfit" class="fit" aria-label="Ver todo el mapa">Todo</button>
+  <button id="zin" data-ta="zin">+</button>
+  <button id="zout" data-ta="zout">−</button>
+  <button id="zfit" class="fit" data-ta="zfitA" data-t="zfit"></button>
 </div>
 <div id="tip" class="card" hidden></div>
 
@@ -135,8 +146,9 @@ body.open #panel{transform:none}
 .crumbs button{border:0;background:none;padding:2px 3px;font-size:13px;color:var(--ink2);text-decoration:underline;text-underline-offset:2px;font-variant-numeric:tabular-nums}
 .x{flex:none;width:44px;height:44px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);font-size:20px}
 #panel h2{margin:10px 0 2px;font-size:32px;line-height:1.05;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-#panel .nm{margin:0 0 12px;font-size:19px;line-height:1.3;font-weight:600;text-wrap:balance}
-.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+#panel .nm{margin:0 0 4px;font-size:19px;line-height:1.3;font-weight:600;text-wrap:balance}
+#panel .off{margin:0 0 12px;font-size:13px;color:var(--ink2)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px}
 .tag{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border:1px solid var(--rule);border-radius:14px;font-size:13px;font-weight:600}
 .tag small{font-weight:400;color:var(--ink2)}
 .tag.hot{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -161,6 +173,7 @@ details.ext p{font-size:15px}
 .grp li .dot{width:10px;height:10px;transform:translateY(1px)}
 .grp li b{font-variant-numeric:tabular-nums;white-space:nowrap}
 .mitre{display:inline-block;margin-top:18px;font-weight:700;color:var(--ink)}
+.trn{margin-top:14px}
 @media (max-width:700px){
   .side{top:8px;left:8px;right:8px;bottom:auto;width:auto}
   .top{padding:10px 12px}
@@ -174,91 +187,132 @@ details.ext p{font-size:15px}
   #panel h2{font-size:28px}
 }
 </style>
-<aside id="panel" class="card" aria-label="Detalle de la CWE seleccionada" aria-live="polite"></aside>
+<aside id="panel" class="card" data-ta="panelAria" aria-live="polite"></aside>
 
 <script src="vendor/d3.min.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s), root=document.documentElement;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt=n=>n.toLocaleString('es-ES');
+const norm=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// ---------- textos de la interfaz ----------
+const S={
+ es:{mapAria:'Mapa de todas las CWE agrupadas por pilar. Usa el buscador para navegar con teclado.',langAria:'Idioma',ph:'Busca CWE, término o CVE',searchAria:'Buscar CWE o CVE',withCve:'Con CVEs',try:'Prueba:',deser:'Deserialización',sess:'Sesiones (5.0)',pillars:'Pilares (vista 1000)',zin:'Acercar',zout:'Alejar',zfit:'Todo',zfitA:'Ver todo el mapa',panelAria:'Detalle de la CWE seleccionada',
+  loading:'Cargando el catálogo CWE…',loadErr:'No se pudo cargar el catálogo',reload:'Recarga la página.',
+  sub:(a,x)=>`${a} debilidades vigentes en CWE 5.0 (+3 deprecadas) · ${x} CVEs reales enlazados`,count:(a,b)=>`${a} de ${b} resaltadas`,
+  cred:'Datos: MITRE CWE (CWE 4.20 + cambios de CWE 5.0), Top 25 de 2025. Textos traducidos al español a partir de los oficiales de MITRE, en inglés. CWE™ es marca de The MITRE Corporation; contenido © 2006–2026 The MITRE Corporation, usado según sus <a href="https://cwe.mitre.org/about/termsofuse.html" rel="noopener">términos de uso</a>.',
+  close:'Cerrar ficha',crumbs:'Ruta en la jerarquía',rootV:'Raíz de la vista 1000',official:'Nombre oficial',top:n=>`Top 25 · 2025 · nº ${n}`,isNew:'Nueva en CWE 5.0',isDep:'Deprecada en CWE 5.0',status:'Estado:',dep:'deprecada',
+  st:{Stable:'Estable',Incomplete:'Incompleta',Draft:'Borrador',Usable:'Utilizable',Deprecated:'Deprecada',Obsolete:'Obsoleta'},
+  noteNew:'Entrada añadida en CWE 5.0: descripción y ejemplos resumidos en español a partir de la ficha oficial.',noteDep:'MITRE la marcó como deprecada en CWE 5.0. Para gestión de sesiones, revisa la nueva familia CWE-1462.',
+  ext:'Descripción ampliada',ex:'Ejemplos reales',exKids:'Ejemplos reales en sus CWE hijas',exKidsNote:'Esta entrada es abstracta y MITRE no le asigna CVEs propios; estos son de sus hijas directas.',exNone:'MITRE no recoge ejemplos observados para esta entrada ni para sus hijas directas.',via:'vía',
+  conn:'Conexiones en el mapa',connNone:'Sin relaciones registradas.',mitre:'Ficha completa en MITRE ↗',trn:'Traducción del texto oficial de MITRE. En caso de duda, prevalece la ficha original en inglés.',
+  realEx:'Ejemplo real:',noRes:'Sin resultados. Prueba con un número (79), un término (inyección, injection) o un CVE.'},
+ en:{mapAria:'Map of every CWE grouped by pillar. Use the search box to navigate by keyboard.',langAria:'Language',ph:'Search CWE, term or CVE',searchAria:'Search CWE or CVE',withCve:'With CVEs',try:'Try:',deser:'Deserialization',sess:'Sessions (5.0)',pillars:'Pillars (view 1000)',zin:'Zoom in',zout:'Zoom out',zfit:'All',zfitA:'Show the whole map',panelAria:'Selected CWE details',
+  loading:'Loading the CWE catalog…',loadErr:'Could not load the catalog',reload:'Please reload the page.',
+  sub:(a,x)=>`${a} active weaknesses in CWE 5.0 (+3 deprecated) · ${x} real-world CVEs linked`,count:(a,b)=>`${a} of ${b} highlighted`,
+  cred:'Data: MITRE CWE (CWE 4.20 + CWE 5.0 changes), 2025 Top 25. The 15 entries new in 5.0 are summarized. CWE™ is a trademark of The MITRE Corporation; content © 2006–2026 The MITRE Corporation, used under its <a href="https://cwe.mitre.org/about/termsofuse.html" rel="noopener">terms of use</a>.',
+  close:'Close details',crumbs:'Hierarchy path',rootV:'Root of view 1000',official:'',top:n=>`Top 25 · 2025 · #${n}`,isNew:'New in CWE 5.0',isDep:'Deprecated in CWE 5.0',status:'Status:',dep:'deprecated',st:{},
+  noteNew:'Entry added in CWE 5.0: description and examples summarized from the official entry.',noteDep:'MITRE deprecated this entry in CWE 5.0. For session management, see the new CWE-1462 family.',
+  ext:'Extended description',ex:'Real-world examples',exKids:'Real-world examples from child CWEs',exKidsNote:'This entry is abstract and MITRE lists no CVEs for it; these come from its direct children.',exNone:'MITRE lists no observed examples for this entry or its direct children.',via:'via',
+  conn:'Connections on the map',connNone:'No recorded relationships.',mitre:'Full entry on MITRE ↗',trn:'',
+  realEx:'Real-world example:',noRes:'No results. Try a number (79), a term (injection) or a CVE.'}};
 // Pilares: orden fijo de la paleta validada (8 tonos) + neutro para los dos más pequeños
 const PIL={
- '664':{es:'Ciclo de vida de recursos',c:['#257de0','#338ced']},
- '710':{es:'Estándares de codificación',c:['#f47230','#e76624']},
- '284':{es:'Control de acceso',c:['#00b894','#00a888']},
- '707':{es:'Neutralización (inyecciones)',c:['#f2a600','#d28e05']},
- '693':{es:'Mecanismos de protección',c:['#ee7fac','#e24d8b']},
- '691':{es:'Flujo de control',c:['#008a17','#0aac23']},
- '703':{es:'Condiciones excepcionales',c:['#6a4ce2','#9887ef']},
- '697':{es:'Comparación incorrecta',c:['#ec4647','#eb6263']},
- '682':{es:'Cálculo incorrecto',c:['#8d8d88','#8f8f8a']},
- '435':{es:'Interacción entre entidades',c:['#8d8d88','#8f8f8a']}};
-const ABS={P:['Pilar','Pillar'],C:['Clase','Class'],B:['Base','Base'],V:['Variante','Variant'],X:['Compuesta','Compound']};
-// Relaciones: etiqueta, término MITRE, grupo de estilo (h jerarquía, c cadena, x composición, p par), flecha
-const REL={ChildOf:['Desciende de','h',0,'ParentOf'],ParentOf:['Se especializa en','h',0,'ChildOf'],
- CanPrecede:['Puede preceder a','c',1,'CanFollow'],CanFollow:['Puede seguir a','c',-1,'CanPrecede'],
- Requires:['Requiere','x',1,'RequiredBy'],RequiredBy:['Requerida por','x',-1,'Requires'],
- StartsWith:['Empieza con','x',1,'StartsChain'],StartsChain:['Inicia la cadena de','x',-1,'StartsWith'],
- PeerOf:['Par de','p',0,'PeerOf'],CanAlsoBe:['Puede ser también','p',0,'CanAlsoBe'],Overlaps:['Se solapa con','p',0,'Overlaps']};
+ '664':{es:'Ciclo de vida de recursos',en:'Resource lifetime control',c:['#257de0','#338ced']},
+ '710':{es:'Estándares de codificación',en:'Coding standards',c:['#f47230','#e76624']},
+ '284':{es:'Control de acceso',en:'Access control',c:['#00b894','#00a888']},
+ '707':{es:'Neutralización (inyecciones)',en:'Neutralization (injection)',c:['#f2a600','#d28e05']},
+ '693':{es:'Mecanismos de protección',en:'Protection mechanisms',c:['#ee7fac','#e24d8b']},
+ '691':{es:'Flujo de control',en:'Control flow',c:['#008a17','#0aac23']},
+ '703':{es:'Condiciones excepcionales',en:'Exceptional conditions',c:['#6a4ce2','#9887ef']},
+ '697':{es:'Comparación incorrecta',en:'Incorrect comparison',c:['#ec4647','#eb6263']},
+ '682':{es:'Cálculo incorrecto',en:'Incorrect calculation',c:['#8d8d88','#8f8f8a']},
+ '435':{es:'Interacción entre entidades',en:'Entity interaction',c:['#8d8d88','#8f8f8a']}};
+const ABS={P:{es:'Pilar',en:'Pillar'},C:{es:'Clase',en:'Class'},B:{es:'Base',en:'Base'},V:{es:'Variante',en:'Variant'},X:{es:'Compuesta',en:'Compound'}};
+// Relaciones: [etiqueta es, etiqueta en, grupo de estilo, flecha, inversa]
+const REL={ChildOf:['Desciende de','Child of','h',0,'ParentOf'],ParentOf:['Se especializa en','Parent of','h',0,'ChildOf'],
+ CanPrecede:['Puede preceder a','Can precede','c',1,'CanFollow'],CanFollow:['Puede seguir a','Can follow','c',-1,'CanPrecede'],
+ Requires:['Requiere','Requires','x',1,'RequiredBy'],RequiredBy:['Requerida por','Required by','x',-1,'Requires'],
+ StartsWith:['Empieza con','Starts with','x',1,'StartsChain'],StartsChain:['Inicia la cadena de','Starts chain of','x',-1,'StartsWith'],
+ PeerOf:['Par de','Peer of','p',0,'PeerOf'],CanAlsoBe:['Puede ser también','Can also be','p',0,'CanAlsoBe'],Overlaps:['Se solapa con','Overlaps','p',0,'Overlaps']};
 const ORDER=Object.keys(REL);
 const DASH={h:[],c:[8,5],x:[11,4,2,4],p:[2,4]};
+let LANG='es';
+try{const s=localStorage.getItem('atlas-lang');if(s==='en'||s==='es')LANG=s}catch(_){}
+try{const q=new URLSearchParams(location.search).get('lang');if(q==='en'||q==='es')LANG=q}catch(_){}
+const t=k=>S[LANG][k];
 let N=[],CL=[],byId={},sel=null,nb=new Set(),hov=null,T=d3.zoomIdentity,W=0,H=0,DPR=1,C={},raf=0;
-const F={abs:new Set(['P','C','B','V','X']),top:false,cve:false};
+const TX={},F={abs:new Set(['P','C','B','V','X']),top:false,cve:false};
 const cv=$('#map'),ctx=cv.getContext('2d');
 
-function isDark(){const t=root.dataset.theme;return t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)}
-function mix(a,b,t){const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));const A=p(a),B=p(b);return'rgb('+A.map((v,i)=>Math.round(v*(1-t)+B[i]*t)).join(',')+')'}
+function isDark(){const v=root.dataset.theme;return v==='dark'||(v!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)}
+function mix(a,b,k){const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));const A=p(a),B=p(b);return'rgb('+A.map((v,i)=>Math.round(v*(1-k)+B[i]*k)).join(',')+')'}
 function theme(){const d=isDark();C=d?{bg:'#1a1a19',ink:'#ecebe6',ink2:'#a9a8a2',plate:'#232322',edge:'rgba(236,235,230,.85)'}:{bg:'#ffffff',ink:'#121212',ink2:'#5b5b58',plate:'#f3f3f0',edge:'rgba(18,18,18,.8)'};
  for(const k in PIL){const p=PIL[k],c=p.c[d?1:0];p.col=c;p.fill=mix(c,C.bg,d?.72:.8);p.fillP=mix(c,C.bg,d?.5:.58)}
- drawLegendDots();req()}
-const pc=id=>PIL[id].col;
+ for(const e of document.querySelectorAll('[data-d]'))e.style.setProperty('--c',PIL[e.dataset.d].col);req()}
 
 // ---------- carga de datos con progreso ----------
-async function load(){
- const msg=$('#loadmsg');
- try{
-  const r=await fetch('cwe-data.json');if(!r.ok)throw new Error(r.status);
-  const rd=r.body.getReader();const parts=[];let got=0;
-  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;msg.textContent='Cargando el catálogo CWE… '+fmt(Math.round(got/1024))+' KB'}
-  const buf=new Uint8Array(got);let o=0;for(const p of parts){buf.set(p,o);o+=p.length}
-  init(JSON.parse(new TextDecoder().decode(buf)));
- }catch(e){msg.textContent='No se pudo cargar el catálogo ('+e.message+'). Recarga la página.'}
-}
+let got=0;
+async function getJSON(url){const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);
+ const rd=r.body.getReader(),parts=[];let n=0;
+ for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;got+=value.length;if(!N.length)$('#loadmsg').textContent=t('loading')+' '+Math.round(got/1024).toLocaleString(LANG)+' KB'}
+ const buf=new Uint8Array(n);let o=0;for(const p of parts){buf.set(p,o);o+=p.length}return JSON.parse(new TextDecoder().decode(buf))}
+async function load(){$('#loadmsg').textContent=t('loading');
+ try{const[core,tx]=await Promise.all([getJSON('core.json'),getJSON('texts-'+LANG+'.json')]);TX[LANG]=tx;init(core)}
+ catch(e){$('#loadmsg').textContent=t('loadErr')+' ('+e.message+'). '+t('reload')}}
 
 function init(D){
  N=D.nodes;CL=D.clusters;
- // girar a horizontal si la pantalla es apaisada
  const xs=N.map(n=>n.x),ys=N.map(n=>n.y),bw=Math.max(...xs)-Math.min(...xs),bh=Math.max(...ys)-Math.min(...ys);
  if(innerWidth>innerHeight&&bh>bw){for(const o of[...N,...CL]){const x=o.x;o.x=o.y;o.y=-x}}
- for(const n of N){byId[n.i]=n;n.adj=[];n.lc=(n.n+' cwe-'+n.i).toLowerCase()}
+ for(const n of N){byId[n.i]=n;n.adj=[]}
  const seen=new Set();
- for(const n of N)for(const[k,t]of n.l){const m=byId[t];if(!m)continue;
-  const a=n.i+k+t,b=t+REL[k][3]+n.i;if(!seen.has(a)){seen.add(a);n.adj.push({k,t})}if(!seen.has(b)){seen.add(b);m.adj.push({k:REL[k][3],t:n.i})}}
- const act=N.filter(n=>n.f!=='dep').length,ex=N.reduce((s,n)=>s+n.o.filter(o=>o[0]).length,0);
- $('#sub').textContent=fmt(act)+' debilidades vigentes en CWE 5.0 (+3 deprecadas) · '+fmt(ex)+' CVEs reales enlazados';
- $('#cred').innerHTML='Datos: MITRE CWE ('+esc(D.v)+'), '+esc(D.top)+'. Descripciones oficiales en inglés; las 15 entradas nuevas de la 5.0 van resumidas en español. CWE™ es marca de The MITRE Corporation; contenido © 2006–2026 The MITRE Corporation, usado según sus <a href="https://cwe.mitre.org/about/termsofuse.html" rel="noopener">términos de uso</a>.';
- $('#plist').innerHTML=Object.keys(PIL).map(k=>`<li><button data-pil="${k}"><i class="dot" data-d="${k}"></i><span>${esc(PIL[k].es)} <small class="n">CWE-${k}</small></span><span class="n">${N.filter(n=>n.pl===k).length}</span></button></li>`).join('');
+ for(const n of N)for(const[k,u]of n.l){const m=byId[u];if(!m)continue;
+  const a=n.i+k+u,b=u+REL[k][4]+n.i;if(!seen.has(a)){seen.add(a);n.adj.push({k,t:u})}if(!seen.has(b)){seen.add(b);m.adj.push({k:REL[k][4],t:n.i})}}
+ for(const c of CL)c.cnt=N.filter(n=>n.pl===c.p).length;
  if(innerWidth<700)$('#legend').open=false;
- theme();textAll();size();fitAll(0);updCount();
+ applyTexts();theme();size();fitAll(0);
  $('#load').classList.add('done');
  document.fonts&&document.fonts.ready.then(()=>{textAll();req()});
  route();
 }
-function drawLegendDots(){for(const d of document.querySelectorAll('[data-d]'))d.style.setProperty('--c',pc(d.dataset.d))}
+// aplica los textos del idioma activo a datos e interfaz
+function applyTexts(){
+ const X=TX[LANG];
+ for(const n of N){const r=X[n.i];n.n=r[0];n.d=r[1];n.e=r[2];n.o=n.c.map((c,j)=>[c,r[3][j]]);n.lc=norm(n.n+' '+n.ne+' cwe-'+n.i)}
+ root.lang=LANG;
+ for(const b of document.querySelectorAll('[data-lang]'))b.setAttribute('aria-pressed',b.dataset.lang===LANG);
+ for(const e of document.querySelectorAll('[data-t]'))e.textContent=t(e.dataset.t);
+ for(const e of document.querySelectorAll('[data-tp]'))e.placeholder=t(e.dataset.tp);
+ for(const e of document.querySelectorAll('[data-ta]'))e.setAttribute('aria-label',t(e.dataset.ta));
+ for(const e of document.querySelectorAll('[data-abs]'))e.textContent=ABS[e.dataset.abs][LANG];
+ for(const e of document.querySelectorAll('[data-abs-l]'))e.textContent=ABS[e.dataset.absL][LANG];
+ const act=N.filter(n=>n.f!=='dep').length,ex=N.reduce((s,n)=>s+n.c.filter(Boolean).length,0);
+ $('#sub').textContent=t('sub')(act.toLocaleString(LANG),ex.toLocaleString(LANG));
+ $('#cred').innerHTML=t('cred');
+ $('#plist').innerHTML=Object.keys(PIL).map(k=>`<li><button data-pil="${k}"><i class="dot" data-d="${k}" style="--c:${PIL[k].col||'#999'}"></i><span>${esc(PIL[k][LANG])} <small class="n">CWE-${k}</small></span><span class="n">${N.filter(n=>n.pl===k).length}</span></button></li>`).join('');
+ updCount();textAll();
+ if(sel)panel(sel);
+ if(q.value.trim()){hits=find(q.value);showRes()}
+ req();
+}
+async function setLang(l){if(l===LANG)return;
+ try{if(!TX[l])TX[l]=await getJSON('texts-'+l+'.json')}catch(e){return}
+ LANG=l;try{localStorage.setItem('atlas-lang',l)}catch(_){}applyTexts()}
+for(const b of document.querySelectorAll('[data-lang]'))b.onclick=()=>setLang(b.dataset.lang);
 
 // ---------- texto dentro de cada círculo ----------
 const mctx=document.createElement('canvas').getContext('2d');
 function mw(s,w){mctx.font=w+' 100px "Hanken Grotesk",system-ui,sans-serif';return mctx.measureText(s).width/100}
-function textAll(){for(const n of N)n.T=fitText(n)}
+function textAll(){for(const n of N)if(n.n)n.T=fitText(n)}
 function fitText(n){
- n.id='CWE-'+n.i+(n.f==='new'?' · 5.0':n.f==='dep'?' · deprecada':'');
- const r=n.r,words=n.n.split(/\s+/),idW0=mw(n.id,700),idF=Math.min(r*(n.a==='P'?.25:.28),r*1.5/idW0),idW=idW0;
+ n.id='CWE-'+n.i+(n.f==='new'?' · 5.0':n.f==='dep'?' · '+t('dep'):'');
+ const r=n.r,words=n.n.split(/\s+/),idW=mw(n.id,700),idF=Math.min(r*(n.a==='P'?.25:.28),r*1.5/idW);
  const chord=y=>2*Math.sqrt(Math.max(0,r*r-y*y))*.9;
  for(const f of[.24,.21,.19,.17,.155,.14,.128]){
   const fs=r*f,lines=[];let cur='';
-  for(const w of words){const t=cur?cur+' '+w:w;if(!cur||mw(t,500)*fs<=r*1.6)cur=t;else{lines.push(cur);cur=w}}
+  for(const w of words){const s=cur?cur+' '+w:w;if(!cur||mw(s,500)*fs<=r*1.6)cur=s;else{lines.push(cur);cur=w}}
   if(cur)lines.push(cur);
   const lh=fs*1.15,tot=idF*1.2+lines.length*lh;
   if(tot>r*1.62)continue;
@@ -266,9 +320,8 @@ function fitText(n){
   const L=lines.map(s=>{const yy=y+lh/2;y+=lh;if(mw(s,500)*fs>chord(Math.abs(yy)+fs/2))ok=false;return[s,yy]});
   if(ok)return{idF,idY:-tot/2+idF*.6,fs,L};
  }
- // si no cabe: recortar
  const fs=r*.128,lh=fs*1.15,max=Math.max(1,Math.floor((r*1.3-idF*1.2)/lh));const L=[];let cur='',i=0;
- for(;i<words.length;i++){const t=cur?cur+' '+words[i]:words[i];if(!cur||mw(t,500)*fs<=r*1.35)cur=t;else{L.push(cur);cur=words[i];if(L.length===max)break}}
+ for(;i<words.length;i++){const s=cur?cur+' '+words[i]:words[i];if(!cur||mw(s,500)*fs<=r*1.35)cur=s;else{L.push(cur);cur=words[i];if(L.length===max)break}}
  if(L.length<max&&cur)L.push(cur);if(i<words.length)L[L.length-1]=L[L.length-1].replace(/\s*\S*$/,'')+'…';
  const tot=idF*1.2+L.length*lh;let y=-tot/2+idF*1.2;
  return{idF,idY:-tot/2+idF*.6,fs,L:L.map(s=>{const yy=y+lh/2;y+=lh;return[s,yy]})};
@@ -278,34 +331,28 @@ function fitText(n){
 function size(){DPR=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);req()}
 const ro=new ResizeObserver(size);ro.observe(cv);
 function req(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})}
-const passF=n=>F.abs.has(n.a)&&(!F.top||n.t)&&(!F.cve||n.o.some(o=>o[0]));
+const passF=n=>F.abs.has(n.a)&&(!F.top||n.t)&&(!F.cve||n.c.some(Boolean));
 const emph=n=>sel?(n===sel||nb.has(n.i)):passF(n);
 function draw(){
- ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);
- if(!N.length)return;
+ ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle=C.bg||'#fff';ctx.fillRect(0,0,W,H);
+ if(!N.length||!N[0].T)return;
  const k=T.k,[vx0,vy0]=T.invert([0,0]),[vx1,vy1]=T.invert([W,H]);
  const vis=n=>n.x+n.r>vx0&&n.x-n.r<vx1&&n.y+n.r>vy0&&n.y-n.r<vy1;
  ctx.save();ctx.translate(T.x,T.y);ctx.scale(k,k);
  ctx.fillStyle=C.plate;for(const c of CL){ctx.beginPath();ctx.arc(c.x,c.y,c.r+40,0,7);ctx.fill()}
- // jerarquía (vista 1000)
  ctx.lineWidth=1.2/k;ctx.globalAlpha=sel?.12:.45;
  for(const p in PIL){ctx.strokeStyle=PIL[p].col;ctx.beginPath();for(const n of N){if(n.pl!==p||!n.pp)continue;const q=byId[n.pp];ctx.moveTo(n.x,n.y);ctx.lineTo(q.x,q.y)}ctx.stroke()}
  ctx.globalAlpha=1;
- // conexiones de la selección
- if(sel){const cnt={};for(const a of sel.adj){const t=byId[a.t],[lab,g,dir]=REL[a.k];const key=t.i;cnt[key]=(cnt[key]||0)+1;edge(sel,t,g,dir,cnt[key],k)}}
- // nodos
+ if(sel){const cnt={};for(const a of sel.adj){const u=byId[a.t],R=REL[a.k];cnt[u.i]=(cnt[u.i]||0)+1;edge(sel,u,R[2],R[3],cnt[u.i],k)}}
  for(const n of N){if(!vis(n))continue;const p=PIL[n.pl];ctx.globalAlpha=emph(n)?1:.13;
   ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,7);ctx.fillStyle=n.f==='dep'?C.bg:(n.a==='P'?p.fillP:p.fill);ctx.fill();
   ctx.lineWidth=Math.max({P:4,C:3,B:2,V:1.5,X:2.5}[n.a],1/k);ctx.strokeStyle=p.col;
   if(n.f==='dep')ctx.setLineDash([6,4]);ctx.stroke();ctx.setLineDash([])}
- // textos
  ctx.textAlign='center';ctx.textBaseline='middle';
- for(const n of N){if(!vis(n)||n.r*k<13||!n.T)continue;const e=emph(n);ctx.globalAlpha=e?1:.3;ctx.fillStyle=n.f==='dep'?C.ink2:C.ink;
-  const t=n.T;
-  ctx.font='700 '+t.idF+'px "Hanken Grotesk",system-ui,sans-serif';ctx.fillText(n.id,n.x,n.y+t.idY);
-  if(t.fs*k>=7.5){ctx.font='500 '+t.fs+'px "Hanken Grotesk",system-ui,sans-serif';for(const[s,y]of t.L)ctx.fillText(s,n.x,n.y+y)}}
+ for(const n of N){if(!vis(n)||n.r*k<13||!n.T)continue;ctx.globalAlpha=emph(n)?1:.3;ctx.fillStyle=n.f==='dep'?C.ink2:C.ink;
+  const m=n.T;ctx.font='700 '+m.idF+'px "Hanken Grotesk",system-ui,sans-serif';ctx.fillText(n.id,n.x,n.y+m.idY);
+  if(m.fs*k>=7.5){ctx.font='500 '+m.fs+'px "Hanken Grotesk",system-ui,sans-serif';for(const[s,y]of m.L)ctx.fillText(s,n.x,n.y+y)}}
  ctx.globalAlpha=1;
- // halo de selección y hover
  if(hov&&hov!==sel){ctx.beginPath();ctx.arc(hov.x,hov.y,hov.r+3/k,0,7);ctx.lineWidth=2.5/k;ctx.strokeStyle=C.ink;ctx.stroke()}
  if(sel){ctx.beginPath();ctx.arc(sel.x,sel.y,sel.r+7/k,0,7);ctx.lineWidth=9/k;ctx.strokeStyle='#ffe600';ctx.stroke();ctx.beginPath();ctx.arc(sel.x,sel.y,sel.r+2/k,0,7);ctx.lineWidth=2/k;ctx.strokeStyle=C.ink;ctx.stroke()}
  ctx.restore();
@@ -314,20 +361,19 @@ function draw(){
  const hitsDisc=(R,skip)=>discs.some((d,j)=>{if(j===skip)return false;const cx=Math.max(R[0],Math.min(d.x,R[2])),cy=Math.max(R[1],Math.min(d.y,R[3]));return Math.hypot(cx-d.x,cy-d.y)<d.r});
  const hitsLab=R=>placed.some(P=>R[0]<P[2]&&R[2]>P[0]&&R[1]<P[3]&&R[3]>P[1]);
  ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
- CL.forEach((c,i)=>{const d=discs[i],nm=PIL[c.p].es,sub='CWE-'+c.p+' · '+N.filter(n=>n.pl===c.p).length+' CWE';
+ CL.forEach((c,i)=>{const d=discs[i],nm=PIL[c.p][LANG],sub='CWE-'+c.p+' · '+c.cnt+' CWE';
   ctx.font='700 14px "Hanken Grotesk",system-ui,sans-serif';const w=Math.max(ctx.measureText(nm).width,ctx.measureText(sub).width*.95)+10,h=38;
   const cands=[[d.x,d.y-d.r-h/2-4],[d.x,d.y+d.r+h/2+4],[d.x-d.r-w/2-6,d.y],[d.x+d.r+w/2+6,d.y]];
   const R=([x,y])=>[x-w/2,y-h/2,x+w/2,y+h/2];
   const best=cands.find(c=>!hitsLab(R(c))&&!hitsDisc(R(c),i))||cands.find(c=>!hitsLab(R(c)));if(!best)return;
-  const[x,y]=best;if(x<-w||x>W+w||y<-h||y>H+h)return;placed.push([x-w/2,y-h/2,x+w/2,y+h/2]);
+  const[x,y]=best;if(x<-w||x>W+w||y<-h||y>H+h)return;placed.push(R(best));
   ctx.lineWidth=4;ctx.strokeStyle=C.bg;ctx.fillStyle=C.ink;ctx.strokeText(nm,x,y-9);ctx.fillText(nm,x,y-9);
   ctx.font='500 13px "Hanken Grotesk",system-ui,sans-serif';ctx.fillStyle=C.ink2;ctx.strokeText(sub,x,y+10);ctx.fillText(sub,x,y+10)});
  // etiquetas fijas para la selección y sus conexiones cuando el círculo es pequeño
- if(sel){ctx.font='700 13px "Hanken Grotesk",system-ui,sans-serif';ctx.textBaseline='middle';
-  const pl=[];
+ if(sel){ctx.font='700 13px "Hanken Grotesk",system-ui,sans-serif';ctx.textBaseline='middle';const pl=[];
   for(const n of[sel,...[...nb].map(i=>byId[i])]){if(n.r*k>=34)continue;const[x,y]=T.apply([n.x,n.y+n.r]);const s='CWE-'+n.i,w=ctx.measureText(s).width+14,isS=n===sel;
-   if(x<-w||x>W+w||y<-30||y>H+30)continue;const B=[x-w/2,y+4,x+w/2,y+26];if(pl.some(P=>B[0]<P[2]&&B[2]>P[0]&&B[1]<P[3]&&B[3]>P[1]))continue;pl.push(B);rr(x-w/2,y+4,w,22,11);ctx.fillStyle=isS?'#ffe600':C.bg;ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle=isS?'#121212':C.ink;ctx.stroke();ctx.fillStyle=isS?'#121212':C.ink;ctx.fillText(s,x,y+15)}}
- // insignias Top 25
+   if(x<-w||x>W+w||y<-30||y>H+30)continue;const B=[x-w/2,y+4,x+w/2,y+26];if(pl.some(P=>B[0]<P[2]&&B[2]>P[0]&&B[1]<P[3]&&B[3]>P[1]))continue;pl.push(B);
+   rr(x-w/2,y+4,w,22,11);ctx.fillStyle=isS?'#ffe600':C.bg;ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle=isS?'#121212':C.ink;ctx.stroke();ctx.fillStyle=isS?'#121212':C.ink;ctx.fillText(s,x,y+15)}}
  if(F.top&&!sel){ctx.font='700 13px "Hanken Grotesk",system-ui,sans-serif';ctx.textBaseline='middle';
   for(const n of N.filter(n=>n.t).sort((a,b)=>b.t-a.t)){if(!vis(n))continue;const[x,y]=T.apply([n.x,n.y-n.r]);const s='#'+n.t,w=ctx.measureText(s).width+12;
    ctx.fillStyle=C.ink;rr(x-w/2,y-20,w,20,10);ctx.fill();ctx.fillStyle=C.bg;ctx.fillText(s,x,y-10)}}
@@ -350,8 +396,8 @@ function area(){const m=innerWidth<=700,open=document.body.classList.contains('o
  if(m){const top=$('.top').getBoundingClientRect().bottom+8;return{x:0,y:top,w:W,h:H-top-(open?innerHeight*.62:48)}}
  return{x:372,y:0,w:W-372-(open?436:0),h:H}}
 function fitBox(x0,y0,x1,y1,dur=700,maxK=14){const A=area(),k=Math.min(maxK,.84*Math.min(A.w/(x1-x0),A.h/(y1-y0)));
- const t=d3.zoomIdentity.translate(A.x+A.w/2,A.y+A.h/2).scale(k).translate(-(x0+x1)/2,-(y0+y1)/2);
- (dur&&!RM?sel3.transition().duration(dur):sel3).call(zoom.transform,t)}
+ const tr=d3.zoomIdentity.translate(A.x+A.w/2,A.y+A.h/2).scale(k).translate(-(x0+x1)/2,-(y0+y1)/2);
+ (dur&&!RM?sel3.transition().duration(dur):sel3).call(zoom.transform,tr)}
 function fitNodes(ns,dur){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const n of ns){x0=Math.min(x0,n.x-n.r);y0=Math.min(y0,n.y-n.r);x1=Math.max(x1,n.x+n.r);y1=Math.max(y1,n.y+n.r)}
  if(ns.length===1){const p=ns[0].r*2.2;x0-=p;x1+=p;y0-=p;y1+=p}fitBox(x0,y0,x1,y1,dur,6)}
 function fitAll(dur=700){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const c of CL){x0=Math.min(x0,c.x-c.r-40);y0=Math.min(y0,c.y-c.r-70);x1=Math.max(x1,c.x+c.r+40);y1=Math.max(y1,c.y+c.r+40)}fitBox(x0,y0,x1,y1,dur)}
@@ -363,13 +409,13 @@ $('#zfit').onclick=()=>fitAll();
 function hit(e){const r=cv.getBoundingClientRect(),[x,y]=T.invert([e.clientX-r.left,e.clientY-r.top]);let best=null;
  for(const n of N){const d=Math.hypot(n.x-x,n.y-y);if(d<=n.r+3/T.k&&(!best||n.r<best.r))best=n}return best}
 const tip=$('#tip');
-cv.addEventListener('pointermove',e=>{if(e.buttons){tip.hidden=true;return}const n=hit(e);if(n!==hov){hov=n;req()}cv.classList.toggle('hov',!!n);
- if(n&&e.pointerType==='mouse'){tip.innerHTML=`<b>CWE-${n.i}</b> <span>· ${ABS[n.a][0]}</span><br>${esc(n.n)}`;tip.hidden=false;
+cv.addEventListener('pointermove',e=>{if(e.buttons||!N.length){tip.hidden=true;return}const n=hit(e);if(n!==hov){hov=n;req()}cv.classList.toggle('hov',!!n);
+ if(n&&e.pointerType==='mouse'){tip.innerHTML=`<b>CWE-${n.i}</b> <span>· ${ABS[n.a][LANG]}</span><br>${esc(n.n)}`;tip.hidden=false;
   const tx=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8),ty=Math.min(e.clientY+14,innerHeight-tip.offsetHeight-8);tip.style.left=tx+'px';tip.style.top=ty+'px'}else tip.hidden=true});
 cv.addEventListener('pointerleave',()=>{hov=null;tip.hidden=true;req()});
-cv.addEventListener('click',e=>{const n=hit(e);if(n)select(n.i);else if(sel)close()});
+cv.addEventListener('click',e=>{if(!N.length)return;const n=hit(e);if(n)select(n.i);else if(sel)close()});
 
-function select(id,fit=true){const n=byId[id];if(!n)return;sel=n;nb=new Set(n.adj.map(a=>a.t));panel(n);document.body.classList.add('open');tip.hidden=true;
+function select(id,fit=true){const n=byId[id];if(!n)return;sel=n;nb=new Set(n.adj.map(a=>a.t));panel(n);$('#panel').scrollTop=0;document.body.classList.add('open');tip.hidden=true;
  try{history.replaceState(null,'','#cwe-'+n.i)}catch(_){}
  if(fit)requestAnimationFrame(()=>fitNodes([n,...[...nb].map(i=>byId[i])]));req()}
 function close(){sel=null;nb=new Set();document.body.classList.remove('open');try{history.replaceState(null,'',location.pathname+location.search)}catch(_){}req()}
@@ -380,51 +426,53 @@ addEventListener('hashchange',route);
 function path(n){const p=[];let c=n,g=0;while(c&&g++<12){p.unshift(c);c=c.pp?byId[c.pp]:null}return p}
 function panel(n){
  const p=PIL[n.pl],crumbs=path(n).slice(0,-1).map(m=>`<button data-id="${m.i}" title="${esc(m.n)}">CWE-${m.i}</button>`).join('<span aria-hidden="true">›</span>');
- const tags=[`<span class="tag"><i class="dot" style="--c:${p.col}"></i>${esc(p.es)}</span>`,`<span class="tag">${ABS[n.a][0]}${ABS[n.a][1]!==ABS[n.a][0]?` <small>${ABS[n.a][1]}</small>`:''}</span>`,
-  n.t?`<span class="tag hot">Top 25 · 2025 · nº ${n.t}</span>`:'',n.f==='new'?'<span class="tag">Nueva en CWE 5.0</span>':'',n.f==='dep'?'<span class="tag warn">Deprecada en CWE 5.0</span>':'',
-  n.s&&n.f!=='new'?`<span class="tag"><small>Estado:</small> ${esc(n.s)}</span>`:''].join('');
+ const ab=ABS[n.a],stl=(t('st')||{})[n.s]||n.s;
+ const tags=[`<span class="tag"><i class="dot" style="--c:${p.col}"></i>${esc(p[LANG])}</span>`,`<span class="tag">${ab[LANG]}${LANG==='es'&&ab.en!==ab.es?` <small>${ab.en}</small>`:''}</span>`,
+  n.t?`<span class="tag hot">${t('top')(n.t)}</span>`:'',n.f==='new'?`<span class="tag">${t('isNew')}</span>`:'',n.f==='dep'?`<span class="tag warn">${t('isDep')}</span>`:'',
+  n.s&&n.f!=='new'?`<span class="tag"><small>${t('status')}</small> ${esc(stl)}</span>`:''].join('');
  let ex=n.o.map(o=>({c:o[0],d:o[1]})),inherited=false;
  if(!ex.length){inherited=true;for(const a of n.adj)if(a.k==='ParentOf')for(const o of byId[a.t].o){if(ex.length<6)ex.push({c:o[0],d:o[1],from:a.t})}}
- const exHtml=ex.length?`<ul class="ex">${ex.map(e=>`<li>${e.c?`<a href="https://www.cve.org/CVERecord?id=${encodeURIComponent(e.c)}" rel="noopener">${esc(e.c)}</a> — `:''}${esc(e.d)}${e.from?` <span class="from">(vía CWE-${e.from})</span>`:''}</li>`).join('')}</ul>`:'<p class="note">MITRE no recoge ejemplos observados para esta entrada ni para sus hijas directas.</p>';
+ const exHtml=ex.length?`<ul class="ex">${ex.map(e=>`<li>${e.c?`<a href="https://www.cve.org/CVERecord?id=${encodeURIComponent(e.c)}" rel="noopener">${esc(e.c)}</a> — `:''}${esc(e.d)}${e.from?` <span class="from">(${t('via')} CWE-${e.from})</span>`:''}</li>`).join('')}</ul>`:`<p class="note">${t('exNone')}</p>`;
  const groups=ORDER.map(k=>({k,items:n.adj.filter(a=>a.k===k)})).filter(g=>g.items.length);
- const grpHtml=groups.length?groups.map(g=>{const[lab,st]=REL[g.k];return`<div class="grp"><h4>${line(st)}${lab} <small>${g.k} · ${g.items.length}</small></h4><ul>${g.items.map(a=>{const m=byId[a.t];return`<li><button data-id="${m.i}"><i class="dot" style="--c:${PIL[m.pl].col}"></i><b>CWE-${m.i}</b><span>${esc(m.n)}</span></button></li>`}).join('')}</ul></div>`}).join(''):'<p class="note">Sin relaciones registradas.</p>';
- const note=n.f==='new'?'<p class="note">Entrada añadida en CWE 5.0: descripción y ejemplos resumidos en español a partir de la ficha oficial.</p>':n.f==='dep'?'<p class="note">MITRE la marcó como deprecada en CWE 5.0. Para gestión de sesiones, revisa la nueva familia CWE-1462.</p>':'';
- $('#panel').innerHTML=`<div class="ph"><nav class="crumbs" aria-label="Ruta en la jerarquía">${crumbs||'<span>Raíz de la vista 1000</span>'}</nav><button class="x" id="px" aria-label="Cerrar ficha">×</button></div>
- <h2>CWE-${n.i}</h2><p class="nm">${esc(n.n)}</p><div class="tags">${tags}</div>${note}
- <p>${esc(n.d)}</p>${n.e?`<details class="ext"><summary>Descripción ampliada</summary>${n.e.split(/\n+/).map(s=>`<p>${esc(s)}</p>`).join('')}</details>`:''}
- <h3><span>${inherited&&ex.length?'Ejemplos reales en sus CWE hijas':'Ejemplos reales'}</span><span>${ex.length}</span></h3>${inherited&&ex.length?'<p class="note">Esta entrada es abstracta y MITRE no le asigna CVEs propios; estos son de sus hijas directas.</p>':''}${exHtml}
- <h3><span>Conexiones en el mapa</span><span>${n.adj.length}</span></h3>${grpHtml}
- <a class="mitre" href="https://cwe.mitre.org/data/definitions/${n.i}.html" rel="noopener">Ficha completa en MITRE ↗</a>`;
- $('#panel').scrollTop=0;$('#px').onclick=close;
+ const grpHtml=groups.length?groups.map(g=>{const R=REL[g.k];return`<div class="grp"><h4>${line(R[2])}${LANG==='es'?R[0]:R[1]} <small>${LANG==='es'?g.k+' · ':''}${g.items.length}</small></h4><ul>${g.items.map(a=>{const m=byId[a.t];return`<li><button data-id="${m.i}"><i class="dot" style="--c:${PIL[m.pl].col}"></i><b>CWE-${m.i}</b><span>${esc(m.n)}</span></button></li>`}).join('')}</ul></div>`}).join(''):`<p class="note">${t('connNone')}</p>`;
+ const note=n.f==='new'?`<p class="note">${t('noteNew')}</p>`:n.f==='dep'?`<p class="note">${t('noteDep')}</p>`:'';
+ const off=LANG==='es'&&n.ne!==n.n?`<p class="off">${t('official')}: ${esc(n.ne)}</p>`:'';
+ $('#panel').innerHTML=`<div class="ph"><nav class="crumbs" aria-label="${t('crumbs')}">${crumbs||`<span>${t('rootV')}</span>`}</nav><button class="x" id="px" aria-label="${t('close')}">×</button></div>
+ <h2>CWE-${n.i}</h2><p class="nm">${esc(n.n)}</p>${off}<div class="tags">${tags}</div>${note}
+ <p>${esc(n.d)}</p>${n.e?`<details class="ext"><summary>${t('ext')}</summary>${n.e.split(/\n+/).map(s=>`<p>${esc(s)}</p>`).join('')}</details>`:''}
+ <h3><span>${inherited&&ex.length?t('exKids'):t('ex')}</span><span>${ex.length}</span></h3>${inherited&&ex.length?`<p class="note">${t('exKidsNote')}</p>`:''}${exHtml}
+ <h3><span>${t('conn')}</span><span>${n.adj.length}</span></h3>${grpHtml}
+ <a class="mitre" href="https://cwe.mitre.org/data/definitions/${n.i}.html" rel="noopener">${t('mitre')}</a>${t('trn')&&n.f!=='new'?`<p class="note trn">${t('trn')}</p>`:''}`;
+ $('#px').onclick=close;
 }
 function line(st){const d=DASH[st].join(' ');return`<svg width="28" height="10" aria-hidden="true"><line x1="1" y1="5" x2="27" y2="5" stroke="currentColor" stroke-width="2" ${d?`stroke-dasharray="${d}"`:''}/></svg>`}
-$('#panel').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b)select(b.dataset.id)});
+$('#panel').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b){select(b.dataset.id);$('#panel').scrollTop=0}});
 $('#panel').addEventListener('pointerover',e=>{const b=e.target.closest('button[data-id]');const n=b?byId[b.dataset.id]:null;if(n!==hov){hov=n;req()}});
 $('#panel').addEventListener('pointerleave',()=>{hov=null;req()});
 
 // ---------- filtros, leyenda y búsqueda ----------
-for(const b of document.querySelectorAll('[data-abs]'))b.onclick=()=>{const a=b.dataset.abs,on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);on?F.abs.add(a):F.abs.delete(a);updCount();req()};
+for(const b of document.querySelectorAll('.chip[data-abs]'))b.onclick=()=>{const a=b.dataset.abs,on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);on?F.abs.add(a):F.abs.delete(a);updCount();req()};
 $('#fTop').onclick=e=>{F.top=!F.top;e.currentTarget.setAttribute('aria-pressed',F.top);updCount();req()};
 $('#fCve').onclick=e=>{F.cve=!F.cve;e.currentTarget.setAttribute('aria-pressed',F.cve);updCount();req()};
-function updCount(){$('#count').textContent=fmt(N.filter(passF).length)+' de '+fmt(N.length)+' resaltadas'}
+function updCount(){$('#count').textContent=t('count')(N.filter(passF).length.toLocaleString(LANG),N.length.toLocaleString(LANG))}
 for(const b of document.querySelectorAll('[data-go]'))b.onclick=()=>select(b.dataset.go);
 $('#plist').addEventListener('click',e=>{const b=e.target.closest('[data-pil]');if(!b)return;const c=CL.find(c=>c.p===b.dataset.pil);if(sel)close();if(innerWidth<700)$('#legend').open=false;fitBox(c.x-c.r-40,c.y-c.r-70,c.x+c.r+40,c.y+c.r+40)});
 const q=$('#q'),res=$('#res');let hits=[],cur=0;
-function find(s){s=s.trim().toLowerCase();if(!s)return[];
+function find(s){s=norm(s.trim());if(!s)return[];
  const cve=s.match(/^cve-\d{4}-\d+$/);if(cve){const out=[];for(const n of N)for(const o of n.o)if(o[0]&&o[0].toLowerCase()===s)out.push({n,why:o[0]});return out.slice(0,8)}
  const m=s.match(/^(?:cwe)?[-\s]?(\d+)$/);if(m){const ex=byId[m[1]];return[...(ex?[{n:ex}]:[]),...N.filter(n=>n.i!==m[1]&&n.i.startsWith(m[1])).slice(0,7).map(n=>({n}))]}
- const ts=s.split(/\s+/);return N.filter(n=>ts.every(t=>n.lc.includes(t))).sort((a,b)=>(a.n.toLowerCase().indexOf(ts[0])-b.n.toLowerCase().indexOf(ts[0]))||a.n.length-b.n.length).slice(0,8).map(n=>({n}))}
-function showRes(){res.innerHTML=hits.length?hits.map((h,i)=>`<li><button role="option" data-id="${h.n.i}" aria-selected="${i===cur}"><b>CWE-${h.n.i}</b><span>${esc(h.n.n)}${h.why?`<small>Ejemplo real: ${esc(h.why)}</small>`:`<small>${ABS[h.n.a][0]} · ${esc(PIL[h.n.pl].es)}</small>`}</span></button></li>`).join(''):'<li class="note" style="padding:8px 10px">Sin resultados. Prueba con un número (79), un término en inglés (injection) o un CVE.</li>';res.hidden=!q.value.trim()}
+ const ts=s.split(/\s+/),nn=n=>norm(n.n);return N.filter(n=>ts.every(w=>n.lc.includes(w))).sort((a,b)=>((nn(a).indexOf(ts[0])+1||99)-(nn(b).indexOf(ts[0])+1||99))||a.n.length-b.n.length).slice(0,8).map(n=>({n}))}
+function showRes(){res.innerHTML=hits.length?hits.map((h,i)=>`<li><button role="option" data-id="${h.n.i}" aria-selected="${i===cur}"><b>CWE-${h.n.i}</b><span>${esc(h.n.n)}${h.why?`<small>${t('realEx')} ${esc(h.why)}</small>`:`<small>${ABS[h.n.a][LANG]} · ${esc(PIL[h.n.pl][LANG])}</small>`}</span></button></li>`).join(''):`<li class="note" style="padding:8px 10px">${t('noRes')}</li>`;res.hidden=!q.value.trim()}
 q.addEventListener('input',()=>{hits=find(q.value);cur=0;showRes()});
 q.addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!hits.length)return;cur=(cur+(e.key==='ArrowDown'?1:-1)+hits.length)%hits.length;showRes()}
- else if(e.key==='Enter'&&hits[cur]){pick(hits[cur].n.i)}else if(e.key==='Escape'){res.hidden=true;q.blur()}});
+ else if(e.key==='Enter'&&hits[cur]){pick(hits[cur].n.i)}else if(e.key==='Escape'){e.stopPropagation();res.hidden=true;q.blur()}});
 res.addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b)pick(b.dataset.id)});
 function pick(id){res.hidden=true;q.value='';hits=[];select(id)}
 document.addEventListener('click',e=>{if(!e.target.closest('.sbox'))res.hidden=true});
 document.addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement!==q){e.preventDefault();q.focus()}else if(e.key==='Escape'&&sel&&document.activeElement!==q)close()});
 new MutationObserver(theme).observe(root,{attributes:true,attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',theme);
-load();
+theme();load();
 }
 </script>
 </body>

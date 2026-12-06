@@ -1,13 +1,11 @@
 # Atribución
 
-Este proyecto incluye contenido del catálogo **Common Weakness Enumeration (CWE™)**.
+El contenido sobre debilidades (identificadores, nombres, descripciones, relaciones y referencias a CVE) procede del catálogo **CWE™ (Common Weakness Enumeration)** de The MITRE Corporation (https://cwe.mitre.org), versión 4.20 más los cambios de CWE 5.0.
 
-Copyright © 2006–2026, The MITRE Corporation. CWE, CWSS, CWRAF y el logotipo de CWE son marcas de The MITRE Corporation.
+CWE™ es una marca de The MITRE Corporation. Contenido © 2006–2026 The MITRE Corporation, usado bajo los términos de uso de CWE: https://cwe.mitre.org/about/termsofuse.html
 
-El contenido CWE se usa según los términos de uso de CWE: https://cwe.mitre.org/about/termsofuse.html
+Los textos en español son una **traducción automática** (realizada con Claude, de Anthropic) de los textos oficiales en inglés; no han sido revisados ni aprobados por MITRE. En caso de duda, prevalece el texto original en inglés (selector **EN** en la web; el nombre oficial se muestra en cada ficha).
 
-Esos términos piden que toda copia reproduzca la designación de copyright de MITRE **y el texto de la licencia**. Antes de publicar, pega aquí debajo el texto de la licencia tal como aparece en esa página.
+Si publicas el sitio, añade aquí el texto íntegro de los términos de uso de CWE de MITRE.
 
----
-
-<!-- Pega aquí el texto de la licencia de los CWE Terms of Use -->
+- d3 v7.9.0 — licencia ISC, ver `vendor/LICENSE-d3.txt`.
