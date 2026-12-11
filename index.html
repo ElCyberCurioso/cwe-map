@@ -96,10 +96,20 @@ button{cursor:pointer}
 
 <style>
 .legend{flex:0 1 auto;min-height:0;overflow:auto;font-size:13px}
-.legend summary{padding:10px 14px;font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between}
-.legend summary::after{content:"+";color:var(--ink2)}
-.legend[open] summary::after{content:"–"}
+.lh{display:flex;align-items:center;gap:6px;padding:8px 8px 6px 8px;position:sticky;top:0;background:var(--card);z-index:1}
+.tabs{display:flex;gap:4px;flex:1}
+.tabs button{border:0;background:none;height:34px;padding:0 10px;border-radius:7px;font-size:13px;font-weight:700;color:var(--ink2);white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--soft);color:var(--ink)}
+.tog{flex:none;width:34px;height:34px;border:0;background:none;color:var(--ink2);font-size:18px;border-radius:7px}
+.tog:hover,.tabs button:hover{background:var(--soft)}
+.legend[data-open=false] .lbody{display:none}
 .legend ul{list-style:none;margin:0;padding:0 8px 6px}
+#olist li button{grid-template-columns:30px 1fr auto}
+#olist .oc{font-weight:700;font-variant-numeric:tabular-nums}
+#olist li button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#olist li button[aria-pressed=true] .n{color:inherit;opacity:.75}
+.lnote{margin:0;padding:2px 14px 8px;color:var(--ink2);line-height:1.4}
+.lnote a{font-weight:600}
 .legend li button{display:grid;grid-template-columns:14px 1fr auto;gap:8px;align-items:center;width:100%;border:0;background:none;text-align:left;padding:5px 6px;border-radius:6px;font-size:13px;line-height:1.3}
 .legend li button:hover{background:var(--soft)}
 .legend .n{color:var(--ink2);font-variant-numeric:tabular-nums}
@@ -110,14 +120,29 @@ button{cursor:pointer}
 .legend .cred{margin:0;padding:8px 14px 12px;border-top:1px solid var(--rule);color:var(--ink2);line-height:1.4}
 .legend a{color:inherit}
 </style>
-<details class="legend card" id="legend" open>
-  <summary data-t="pillars"></summary>
-  <ul id="plist"></ul>
-  <div class="sizes">
-    <span><i style="width:30px;height:30px"></i><b data-abs-l="P"></b></span><span><i style="width:21px;height:21px"></i><b data-abs-l="C"></b></span><span><i style="width:15px;height:15px"></i><b data-abs-l="B"></b></span><span><i style="width:11px;height:11px"></i><b data-abs-l="V"></b></span>
+<section class="legend card" id="legend" data-open="true">
+  <div class="lh">
+    <div class="tabs" role="tablist" data-ta="lensAria">
+      <button role="tab" id="tabP" aria-selected="true" aria-controls="lp" data-t="tabP"></button>
+      <button role="tab" id="tabO" aria-selected="false" aria-controls="lo">OWASP Top 10</button>
+    </div>
+    <button class="tog" id="ltog" aria-expanded="true" data-ta="legTog">–</button>
   </div>
-  <p class="cred" id="cred"></p>
-</details>
+  <div class="lbody">
+    <div id="lp" role="tabpanel" aria-labelledby="tabP">
+      <ul id="plist"></ul>
+      <div class="sizes">
+        <span><i style="width:30px;height:30px"></i><b data-abs-l="P"></b></span><span><i style="width:21px;height:21px"></i><b data-abs-l="C"></b></span><span><i style="width:15px;height:15px"></i><b data-abs-l="B"></b></span><span><i style="width:11px;height:11px"></i><b data-abs-l="V"></b></span>
+      </div>
+    </div>
+    <div id="lo" role="tabpanel" aria-labelledby="tabO" hidden>
+      <p class="lnote" data-t="owIntro"></p>
+      <ul id="olist"></ul>
+      <p class="lnote" id="onote"></p>
+    </div>
+    <p class="cred" id="cred"></p>
+  </div>
+</section>
 </div>
 
 <style>
@@ -172,7 +197,11 @@ details.ext p{font-size:15px}
 .grp li button:hover,.grp li button:focus-visible{background:var(--soft)}
 .grp li .dot{width:10px;height:10px;transform:translateY(1px)}
 .grp li b{font-variant-numeric:tabular-nums;white-space:nowrap}
-.mitre{display:inline-block;margin-top:18px;font-weight:700;color:var(--ink)}
+.links{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:18px}
+.links a{font-weight:700;color:var(--ink)}
+button.tag{background:var(--bg);color:var(--ink);font:inherit;font-size:13px;font-weight:600;cursor:pointer;border-color:var(--ink);text-align:left}
+button.tag:hover{background:var(--soft)}
+.tag .oc{font-weight:700}
 .trn{margin-top:14px}
 @media (max-width:700px){
   .side{top:8px;left:8px;right:8px;bottom:auto;width:auto}
@@ -198,25 +227,29 @@ const norm=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 // ---------- textos de la interfaz ----------
 const S={
- es:{mapAria:'Mapa de todas las CWE agrupadas por pilar. Usa el buscador para navegar con teclado.',langAria:'Idioma',ph:'Busca CWE, término o CVE',searchAria:'Buscar CWE o CVE',withCve:'Con CVEs',try:'Prueba:',deser:'Deserialización',sess:'Sesiones (5.0)',pillars:'Pilares (vista 1000)',zin:'Acercar',zout:'Alejar',zfit:'Todo',zfitA:'Ver todo el mapa',panelAria:'Detalle de la CWE seleccionada',
+ es:{mapAria:'Mapa de todas las CWE agrupadas por pilar. Usa el buscador para navegar con teclado.',langAria:'Idioma',ph:'Busca CWE, término, CVE o A05',searchAria:'Buscar CWE o CVE',withCve:'Con CVEs',try:'Prueba:',deser:'Deserialización',sess:'Sesiones (5.0)',pillars:'Pilares (vista 1000)',tabP:'Pilares',lensAria:'Agrupar el mapa por',legTog:'Mostrar u ocultar la leyenda',zin:'Acercar',zout:'Alejar',zfit:'Todo',zfitA:'Ver todo el mapa',panelAria:'Detalle de la CWE seleccionada',
   loading:'Cargando el catálogo CWE…',loadErr:'No se pudo cargar el catálogo',reload:'Recarga la página.',
   sub:(a,x)=>`${a} debilidades vigentes en CWE 5.0 (+3 deprecadas) · ${x} CVEs reales enlazados`,count:(a,b)=>`${a} de ${b} resaltadas`,
-  cred:'Datos: MITRE CWE (CWE 4.20 + cambios de CWE 5.0), Top 25 de 2025. Textos traducidos al español a partir de los oficiales de MITRE, en inglés. CWE™ es marca de The MITRE Corporation; contenido © 2006–2026 The MITRE Corporation, usado según sus <a href="https://cwe.mitre.org/about/termsofuse.html" rel="noopener">términos de uso</a>.',
+  cred:'Datos: MITRE CWE (CWE 4.20 + cambios de CWE 5.0), Top 25 de 2025 y OWASP Top 10:2025 (© OWASP Top 10 Team, CC BY-SA 4.0). Textos traducidos al español a partir de los oficiales de MITRE, en inglés. CWE™ es marca de The MITRE Corporation; contenido © 2006–2026 The MITRE Corporation, usado según sus <a href="https://cwe.mitre.org/about/termsofuse.html" rel="noopener">términos de uso</a>.',
   close:'Cerrar ficha',crumbs:'Ruta en la jerarquía',rootV:'Raíz de la vista 1000',official:'Nombre oficial',top:n=>`Top 25 · 2025 · nº ${n}`,isNew:'Nueva en CWE 5.0',isDep:'Deprecada en CWE 5.0',status:'Estado:',dep:'deprecada',
   st:{Stable:'Estable',Incomplete:'Incompleta',Draft:'Borrador',Usable:'Utilizable',Deprecated:'Deprecada',Obsolete:'Obsoleta'},
   noteNew:'Entrada añadida en CWE 5.0: descripción y ejemplos resumidos en español a partir de la ficha oficial.',noteDep:'MITRE la marcó como deprecada en CWE 5.0. Para gestión de sesiones, revisa la nueva familia CWE-1462.',
   ext:'Descripción ampliada',ex:'Ejemplos reales',exKids:'Ejemplos reales en sus CWE hijas',exKidsNote:'Esta entrada es abstracta y MITRE no le asigna CVEs propios; estos son de sus hijas directas.',exNone:'MITRE no recoge ejemplos observados para esta entrada ni para sus hijas directas.',via:'vía',
   conn:'Conexiones en el mapa',connNone:'Sin relaciones registradas.',mitre:'Ficha completa en MITRE ↗',trn:'Traducción del texto oficial de MITRE. En caso de duda, prevalece la ficha original en inglés.',
-  realEx:'Ejemplo real:',noRes:'Sin resultados. Prueba con un número (79), un término (inyección, injection) o un CVE.'},
- en:{mapAria:'Map of every CWE grouped by pillar. Use the search box to navigate by keyboard.',langAria:'Language',ph:'Search CWE, term or CVE',searchAria:'Search CWE or CVE',withCve:'With CVEs',try:'Try:',deser:'Deserialization',sess:'Sessions (5.0)',pillars:'Pillars (view 1000)',zin:'Zoom in',zout:'Zoom out',zfit:'All',zfitA:'Show the whole map',panelAria:'Selected CWE details',
+  realEx:'Ejemplo real:',noRes:'Sin resultados. Prueba con un número (79), un término (inyección, injection), un CVE o una categoría OWASP (A05).',
+  owIntro:'Cada CWE pertenece como mucho a una categoría. Pulsa una para resaltar sus CWE en el mapa.',all:'Todas las categorías',owShow:'Resaltar en el mapa todas las CWE de esta categoría',owLink:c=>`${c}:2025 en OWASP ↗`,owRes:n=>`OWASP Top 10:2025 · ${n} CWE en el mapa`,
+  owNote:(x,u)=>`Correspondencia oficial de OWASP (lista «Mapped CWEs» de cada categoría). No aparecen en el mapa ${x}, porque son categorías de CWE y no debilidades. <a href="${u}" rel="noopener">OWASP Top 10:2025 ↗</a>`},
+ en:{mapAria:'Map of every CWE grouped by pillar. Use the search box to navigate by keyboard.',langAria:'Language',ph:'Search CWE, term, CVE or A05',searchAria:'Search CWE or CVE',withCve:'With CVEs',try:'Try:',deser:'Deserialization',sess:'Sessions (5.0)',pillars:'Pillars (view 1000)',tabP:'Pillars',lensAria:'Group the map by',legTog:'Show or hide the legend',zin:'Zoom in',zout:'Zoom out',zfit:'All',zfitA:'Show the whole map',panelAria:'Selected CWE details',
   loading:'Loading the CWE catalog…',loadErr:'Could not load the catalog',reload:'Please reload the page.',
   sub:(a,x)=>`${a} active weaknesses in CWE 5.0 (+3 deprecated) · ${x} real-world CVEs linked`,count:(a,b)=>`${a} of ${b} highlighted`,
-  cred:'Data: MITRE CWE (CWE 4.20 + CWE 5.0 changes), 2025 Top 25. The 15 entries new in 5.0 are summarized. CWE™ is a trademark of The MITRE Corporation; content © 2006–2026 The MITRE Corporation, used under its <a href="https://cwe.mitre.org/about/termsofuse.html" rel="noopener">terms of use</a>.',
+  cred:'Data: MITRE CWE (CWE 4.20 + CWE 5.0 changes), 2025 Top 25 and OWASP Top 10:2025 (© OWASP Top 10 Team, CC BY-SA 4.0). The 15 entries new in 5.0 are summarized. CWE™ is a trademark of The MITRE Corporation; content © 2006–2026 The MITRE Corporation, used under its <a href="https://cwe.mitre.org/about/termsofuse.html" rel="noopener">terms of use</a>.',
   close:'Close details',crumbs:'Hierarchy path',rootV:'Root of view 1000',official:'',top:n=>`Top 25 · 2025 · #${n}`,isNew:'New in CWE 5.0',isDep:'Deprecated in CWE 5.0',status:'Status:',dep:'deprecated',st:{},
   noteNew:'Entry added in CWE 5.0: description and examples summarized from the official entry.',noteDep:'MITRE deprecated this entry in CWE 5.0. For session management, see the new CWE-1462 family.',
   ext:'Extended description',ex:'Real-world examples',exKids:'Real-world examples from child CWEs',exKidsNote:'This entry is abstract and MITRE lists no CVEs for it; these come from its direct children.',exNone:'MITRE lists no observed examples for this entry or its direct children.',via:'via',
   conn:'Connections on the map',connNone:'No recorded relationships.',mitre:'Full entry on MITRE ↗',trn:'',
-  realEx:'Real-world example:',noRes:'No results. Try a number (79), a term (injection) or a CVE.'}};
+  realEx:'Real-world example:',noRes:'No results. Try a number (79), a term (injection), a CVE or an OWASP category (A05).',
+  owIntro:'Each CWE belongs to at most one category. Click one to highlight its CWEs on the map.',all:'All categories',owShow:'Highlight every CWE of this category on the map',owLink:c=>`${c}:2025 on OWASP ↗`,owRes:n=>`OWASP Top 10:2025 · ${n} CWEs on the map`,
+  owNote:(x,u)=>`Official OWASP mapping (each category's “Mapped CWEs” list). ${x} are not on the map because they are CWE categories, not weaknesses. <a href="${u}" rel="noopener">OWASP Top 10:2025 ↗</a>`}};
 // Pilares: orden fijo de la paleta validada (8 tonos) + neutro para los dos más pequeños
 const PIL={
  '664':{es:'Ciclo de vida de recursos',en:'Resource lifetime control',c:['#257de0','#338ced']},
@@ -229,6 +262,18 @@ const PIL={
  '697':{es:'Comparación incorrecta',en:'Incorrect comparison',c:['#ec4647','#eb6263']},
  '682':{es:'Cálculo incorrecto',en:'Incorrect calculation',c:['#8d8d88','#8f8f8a']},
  '435':{es:'Interacción entre entidades',en:'Entity interaction',c:['#8d8d88','#8f8f8a']}};
+// OWASP Top 10:2025 (nombres oficiales en inglés; en español, adaptados al uso en España)
+const OW={A01:{en:'Broken Access Control',es:'Pérdida de control de acceso',s:'A01_2025-Broken_Access_Control'},
+ A02:{en:'Security Misconfiguration',es:'Configuración de seguridad incorrecta',s:'A02_2025-Security_Misconfiguration'},
+ A03:{en:'Software Supply Chain Failures',es:'Fallos en la cadena de suministro de software',s:'A03_2025-Software_Supply_Chain_Failures'},
+ A04:{en:'Cryptographic Failures',es:'Fallos criptográficos',s:'A04_2025-Cryptographic_Failures'},
+ A05:{en:'Injection',es:'Inyección',s:'A05_2025-Injection'},
+ A06:{en:'Insecure Design',es:'Diseño inseguro',s:'A06_2025-Insecure_Design'},
+ A07:{en:'Authentication Failures',es:'Fallos de autenticación',s:'A07_2025-Authentication_Failures'},
+ A08:{en:'Software or Data Integrity Failures',es:'Fallos de integridad del software o de los datos',s:'A08_2025-Software_or_Data_Integrity_Failures'},
+ A09:{en:'Security Logging & Alerting Failures',es:'Fallos de registro y alertas de seguridad',s:'A09_2025-Security_Logging_and_Alerting_Failures'},
+ A10:{en:'Mishandling of Exceptional Conditions',es:'Gestión incorrecta de condiciones excepcionales',s:'A10_2025-Mishandling_of_Exceptional_Conditions'}};
+const owUrl=c=>'https://top10.owasp.org/2025/'+(LANG==='es'?'es/':'')+(c?OW[c].s+'/':'');
 const ABS={P:{es:'Pilar',en:'Pillar'},C:{es:'Clase',en:'Class'},B:{es:'Base',en:'Base'},V:{es:'Variante',en:'Variant'},X:{es:'Compuesta',en:'Compound'}};
 // Relaciones: [etiqueta es, etiqueta en, grupo de estilo, flecha, inversa]
 const REL={ChildOf:['Desciende de','Child of','h',0,'ParentOf'],ParentOf:['Se especializa en','Parent of','h',0,'ChildOf'],
@@ -242,8 +287,8 @@ let LANG='es';
 try{const s=localStorage.getItem('atlas-lang');if(s==='en'||s==='es')LANG=s}catch(_){}
 try{const q=new URLSearchParams(location.search).get('lang');if(q==='en'||q==='es')LANG=q}catch(_){}
 const t=k=>S[LANG][k];
-let N=[],CL=[],byId={},sel=null,nb=new Set(),hov=null,T=d3.zoomIdentity,W=0,H=0,DPR=1,C={},raf=0;
-const TX={},F={abs:new Set(['P','C','B','V','X']),top:false,cve:false};
+let OWX={},LENS='P',N=[],CL=[],byId={},sel=null,nb=new Set(),hov=null,T=d3.zoomIdentity,W=0,H=0,DPR=1,C={},raf=0;
+const TX={},F={abs:new Set(['P','C','B','V','X']),top:false,cve:false,ow:null};
 const cv=$('#map'),ctx=cv.getContext('2d');
 
 function isDark(){const v=root.dataset.theme;return v==='dark'||(v!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)}
@@ -263,7 +308,7 @@ async function load(){$('#loadmsg').textContent=t('loading');
  catch(e){$('#loadmsg').textContent=t('loadErr')+' ('+e.message+'). '+t('reload')}}
 
 function init(D){
- N=D.nodes;CL=D.clusters;
+ N=D.nodes;CL=D.clusters;OWX=(D.owasp&&D.owasp.x)||{};
  const xs=N.map(n=>n.x),ys=N.map(n=>n.y),bw=Math.max(...xs)-Math.min(...xs),bh=Math.max(...ys)-Math.min(...ys);
  if(innerWidth>innerHeight&&bh>bw){for(const o of[...N,...CL]){const x=o.x;o.x=o.y;o.y=-x}}
  for(const n of N){byId[n.i]=n;n.adj=[]}
@@ -271,7 +316,7 @@ function init(D){
  for(const n of N)for(const[k,u]of n.l){const m=byId[u];if(!m)continue;
   const a=n.i+k+u,b=u+REL[k][4]+n.i;if(!seen.has(a)){seen.add(a);n.adj.push({k,t:u})}if(!seen.has(b)){seen.add(b);m.adj.push({k:REL[k][4],t:n.i})}}
  for(const c of CL)c.cnt=N.filter(n=>n.pl===c.p).length;
- if(innerWidth<700)$('#legend').open=false;
+ if(innerWidth<700)legOpen(false);
  applyTexts();theme();size();fitAll(0);
  $('#load').classList.add('done');
  document.fonts&&document.fonts.ready.then(()=>{textAll();req()});
@@ -292,7 +337,7 @@ function applyTexts(){
  $('#sub').textContent=t('sub')(act.toLocaleString(LANG),ex.toLocaleString(LANG));
  $('#cred').innerHTML=t('cred');
  $('#plist').innerHTML=Object.keys(PIL).map(k=>`<li><button data-pil="${k}"><i class="dot" data-d="${k}" style="--c:${PIL[k].col||'#999'}"></i><span>${esc(PIL[k][LANG])} <small class="n">CWE-${k}</small></span><span class="n">${N.filter(n=>n.pl===k).length}</span></button></li>`).join('');
- updCount();textAll();
+ renderOw();updCount();textAll();
  if(sel)panel(sel);
  if(q.value.trim()){hits=find(q.value);showRes()}
  req();
@@ -331,7 +376,7 @@ function fitText(n){
 function size(){DPR=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);req()}
 const ro=new ResizeObserver(size);ro.observe(cv);
 function req(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})}
-const passF=n=>F.abs.has(n.a)&&(!F.top||n.t)&&(!F.cve||n.c.some(Boolean));
+const passF=n=>F.abs.has(n.a)&&(!F.top||n.t)&&(!F.cve||n.c.some(Boolean))&&(!F.ow||(F.ow==='all'?!!n.w:n.w===F.ow));
 const emph=n=>sel?(n===sel||nb.has(n.i)):passF(n);
 function draw(){
  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle=C.bg||'#fff';ctx.fillRect(0,0,W,H);
@@ -374,8 +419,11 @@ function draw(){
   for(const n of[sel,...[...nb].map(i=>byId[i])]){if(n.r*k>=34)continue;const[x,y]=T.apply([n.x,n.y+n.r]);const s='CWE-'+n.i,w=ctx.measureText(s).width+14,isS=n===sel;
    if(x<-w||x>W+w||y<-30||y>H+30)continue;const B=[x-w/2,y+4,x+w/2,y+26];if(pl.some(P=>B[0]<P[2]&&B[2]>P[0]&&B[1]<P[3]&&B[3]>P[1]))continue;pl.push(B);
    rr(x-w/2,y+4,w,22,11);ctx.fillStyle=isS?'#ffe600':C.bg;ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle=isS?'#121212':C.ink;ctx.stroke();ctx.fillStyle=isS?'#121212':C.ink;ctx.fillText(s,x,y+15)}}
- if(F.top&&!sel){ctx.font='700 13px "Hanken Grotesk",system-ui,sans-serif';ctx.textBaseline='middle';
-  for(const n of N.filter(n=>n.t).sort((a,b)=>b.t-a.t)){if(!vis(n))continue;const[x,y]=T.apply([n.x,n.y-n.r]);const s='#'+n.t,w=ctx.measureText(s).width+12;
+ if((F.top||F.ow)&&!sel){ctx.font='700 13px "Hanken Grotesk",system-ui,sans-serif';ctx.textBaseline='middle';ctx.textAlign='center';const pl=[];
+  const lab=n=>[F.ow&&n.w?n.w:'',F.top&&n.t?'#'+n.t:''].filter(Boolean).join(' · ');
+  for(const n of N.filter(n=>passF(n)&&lab(n)).sort((a,b)=>(a.t||99)-(b.t||99)||b.r-a.r)){if(!vis(n))continue;
+   const[x,y]=T.apply([n.x,n.y-n.r]),s=lab(n),w=ctx.measureText(s).width+12,B=[x-w/2,y-21,x+w/2,y+1];
+   if(pl.some(P=>B[0]<P[2]&&B[2]>P[0]&&B[1]<P[3]&&B[3]>P[1]))continue;pl.push(B);
    ctx.fillStyle=C.ink;rr(x-w/2,y-20,w,20,10);ctx.fill();ctx.fillStyle=C.bg;ctx.fillText(s,x,y-10)}}
 }
 function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h)}
@@ -410,7 +458,7 @@ function hit(e){const r=cv.getBoundingClientRect(),[x,y]=T.invert([e.clientX-r.l
  for(const n of N){const d=Math.hypot(n.x-x,n.y-y);if(d<=n.r+3/T.k&&(!best||n.r<best.r))best=n}return best}
 const tip=$('#tip');
 cv.addEventListener('pointermove',e=>{if(e.buttons||!N.length){tip.hidden=true;return}const n=hit(e);if(n!==hov){hov=n;req()}cv.classList.toggle('hov',!!n);
- if(n&&e.pointerType==='mouse'){tip.innerHTML=`<b>CWE-${n.i}</b> <span>· ${ABS[n.a][LANG]}</span><br>${esc(n.n)}`;tip.hidden=false;
+ if(n&&e.pointerType==='mouse'){tip.innerHTML=`<b>CWE-${n.i}</b> <span>· ${ABS[n.a][LANG]}</span><br>${esc(n.n)}${n.w?`<br><span>OWASP ${n.w}:2025 · ${esc(OW[n.w][LANG])}</span>`:''}`;tip.hidden=false;
   const tx=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8),ty=Math.min(e.clientY+14,innerHeight-tip.offsetHeight-8);tip.style.left=tx+'px';tip.style.top=ty+'px'}else tip.hidden=true});
 cv.addEventListener('pointerleave',()=>{hov=null;tip.hidden=true;req()});
 cv.addEventListener('click',e=>{if(!N.length)return;const n=hit(e);if(n)select(n.i);else if(sel)close()});
@@ -418,8 +466,9 @@ cv.addEventListener('click',e=>{if(!N.length)return;const n=hit(e);if(n)select(n
 function select(id,fit=true){const n=byId[id];if(!n)return;sel=n;nb=new Set(n.adj.map(a=>a.t));panel(n);$('#panel').scrollTop=0;document.body.classList.add('open');tip.hidden=true;
  try{history.replaceState(null,'','#cwe-'+n.i)}catch(_){}
  if(fit)requestAnimationFrame(()=>fitNodes([n,...[...nb].map(i=>byId[i])]));req()}
-function close(){sel=null;nb=new Set();document.body.classList.remove('open');try{history.replaceState(null,'',location.pathname+location.search)}catch(_){}req()}
-function route(){const m=location.hash.match(/^#cwe-(\d+)$/);if(m&&byId[m[1]]&&(!sel||sel.i!==m[1]))select(m[1])}
+function close(){sel=null;nb=new Set();document.body.classList.remove('open');try{history.replaceState(null,'',location.pathname+location.search)}catch(_){}owHash();req()}
+function route(){const m=location.hash.match(/^#cwe-(\d+)$/);if(m&&byId[m[1]]&&(!sel||sel.i!==m[1]))select(m[1]);
+ const o=location.hash.match(/^#owasp(?:-(A\d\d))?$/i);if(o){const c=o[1]?o[1].toUpperCase():'all';if(c==='all'||OW[c])setOw(c,true)}}
 addEventListener('hashchange',route);
 
 // ---------- ficha de detalle ----------
@@ -428,7 +477,7 @@ function panel(n){
  const p=PIL[n.pl],crumbs=path(n).slice(0,-1).map(m=>`<button data-id="${m.i}" title="${esc(m.n)}">CWE-${m.i}</button>`).join('<span aria-hidden="true">›</span>');
  const ab=ABS[n.a],stl=(t('st')||{})[n.s]||n.s;
  const tags=[`<span class="tag"><i class="dot" style="--c:${p.col}"></i>${esc(p[LANG])}</span>`,`<span class="tag">${ab[LANG]}${LANG==='es'&&ab.en!==ab.es?` <small>${ab.en}</small>`:''}</span>`,
-  n.t?`<span class="tag hot">${t('top')(n.t)}</span>`:'',n.f==='new'?`<span class="tag">${t('isNew')}</span>`:'',n.f==='dep'?`<span class="tag warn">${t('isDep')}</span>`:'',
+  n.t?`<span class="tag hot">${t('top')(n.t)}</span>`:'',n.w?`<button class="tag" data-ow="${n.w}" title="${t('owShow')}"><span>OWASP <span class="oc">${n.w}:2025</span> · ${esc(OW[n.w][LANG])}</span></button>`:'',n.f==='new'?`<span class="tag">${t('isNew')}</span>`:'',n.f==='dep'?`<span class="tag warn">${t('isDep')}</span>`:'',
   n.s&&n.f!=='new'?`<span class="tag"><small>${t('status')}</small> ${esc(stl)}</span>`:''].join('');
  let ex=n.o.map(o=>({c:o[0],d:o[1]})),inherited=false;
  if(!ex.length){inherited=true;for(const a of n.adj)if(a.k==='ParentOf')for(const o of byId[a.t].o){if(ex.length<6)ex.push({c:o[0],d:o[1],from:a.t})}}
@@ -442,11 +491,11 @@ function panel(n){
  <p>${esc(n.d)}</p>${n.e?`<details class="ext"><summary>${t('ext')}</summary>${n.e.split(/\n+/).map(s=>`<p>${esc(s)}</p>`).join('')}</details>`:''}
  <h3><span>${inherited&&ex.length?t('exKids'):t('ex')}</span><span>${ex.length}</span></h3>${inherited&&ex.length?`<p class="note">${t('exKidsNote')}</p>`:''}${exHtml}
  <h3><span>${t('conn')}</span><span>${n.adj.length}</span></h3>${grpHtml}
- <a class="mitre" href="https://cwe.mitre.org/data/definitions/${n.i}.html" rel="noopener">${t('mitre')}</a>${t('trn')&&n.f!=='new'?`<p class="note trn">${t('trn')}</p>`:''}`;
+ <div class="links"><a href="https://cwe.mitre.org/data/definitions/${n.i}.html" rel="noopener">${t('mitre')}</a>${n.w?`<a href="${owUrl(n.w)}" rel="noopener">${t('owLink')(n.w)}</a>`:''}</div>${t('trn')&&n.f!=='new'?`<p class="note trn">${t('trn')}</p>`:''}`;
  $('#px').onclick=close;
 }
 function line(st){const d=DASH[st].join(' ');return`<svg width="28" height="10" aria-hidden="true"><line x1="1" y1="5" x2="27" y2="5" stroke="currentColor" stroke-width="2" ${d?`stroke-dasharray="${d}"`:''}/></svg>`}
-$('#panel').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b){select(b.dataset.id);$('#panel').scrollTop=0}});
+$('#panel').addEventListener('click',e=>{const o=e.target.closest('button[data-ow]');if(o){setOw(o.dataset.ow,true);return}const b=e.target.closest('button[data-id]');if(b){select(b.dataset.id);$('#panel').scrollTop=0}});
 $('#panel').addEventListener('pointerover',e=>{const b=e.target.closest('button[data-id]');const n=b?byId[b.dataset.id]:null;if(n!==hov){hov=n;req()}});
 $('#panel').addEventListener('pointerleave',()=>{hov=null;req()});
 
@@ -456,18 +505,40 @@ $('#fTop').onclick=e=>{F.top=!F.top;e.currentTarget.setAttribute('aria-pressed',
 $('#fCve').onclick=e=>{F.cve=!F.cve;e.currentTarget.setAttribute('aria-pressed',F.cve);updCount();req()};
 function updCount(){$('#count').textContent=t('count')(N.filter(passF).length.toLocaleString(LANG),N.length.toLocaleString(LANG))}
 for(const b of document.querySelectorAll('[data-go]'))b.onclick=()=>select(b.dataset.go);
-$('#plist').addEventListener('click',e=>{const b=e.target.closest('[data-pil]');if(!b)return;const c=CL.find(c=>c.p===b.dataset.pil);if(sel)close();if(innerWidth<700)$('#legend').open=false;fitBox(c.x-c.r-40,c.y-c.r-70,c.x+c.r+40,c.y+c.r+40)});
+$('#plist').addEventListener('click',e=>{const b=e.target.closest('[data-pil]');if(!b)return;const c=CL.find(c=>c.p===b.dataset.pil);if(sel)close();if(innerWidth<700)legOpen(false);fitBox(c.x-c.r-40,c.y-c.r-70,c.x+c.r+40,c.y+c.r+40)});
+// ---------- lente OWASP Top 10 ----------
+function legOpen(v){const L=$('#legend');L.dataset.open=v;$('#ltog').setAttribute('aria-expanded',v);$('#ltog').textContent=v?'–':'+'}
+$('#ltog').onclick=()=>legOpen($('#legend').dataset.open!=='true');
+function setLens(l){LENS=l;$('#tabP').setAttribute('aria-selected',l==='P');$('#tabO').setAttribute('aria-selected',l==='O');$('#lp').hidden=l!=='P';$('#lo').hidden=l!=='O';
+ if(l==='O'){if(!F.ow)F.ow='all'}else F.ow=null;renderOw();updCount();owHash();req()}
+$('#tabP').onclick=()=>{setLens('P');legOpen(true)};
+$('#tabO').onclick=()=>{setLens('O');legOpen(true)};
+for(const b of document.querySelectorAll('[role=tab]'))b.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();const o=b.id==='tabP'?$('#tabO'):$('#tabP');o.focus();o.click()}});
+function setOw(c,force){if(LENS!=='O')setLens('O');F.ow=(!force&&F.ow===c&&c!=='all')?'all':c;if(sel)close();renderOw();updCount();owHash();
+ if(innerWidth<700)legOpen(false);
+ if(F.ow==='all')fitAll();else{const ns=N.filter(passF);if(ns.length)fitNodes(ns)}req()}
+function owHash(){if(sel)return;try{history.replaceState(null,'',location.pathname+location.search+(F.ow&&F.ow!=='all'?'#owasp-'+F.ow:F.ow?'#owasp':''))}catch(_){}}
+function renderOw(){if(!N.length)return;const cnt=c=>N.filter(n=>c==='all'?n.w:n.w===c).length;
+ $('#olist').innerHTML=[`<li><button data-owl="all" aria-pressed="${F.ow==='all'}"><span class="oc"></span><span>${t('all')}</span><span class="n">${cnt('all')}</span></button></li>`,
+  ...Object.keys(OW).map(c=>`<li><button data-owl="${c}" aria-pressed="${F.ow===c}" title="${esc(OW[c].en)}"><span class="oc">${c}</span><span>${esc(OW[c][LANG])}</span><span class="n">${cnt(c)}</span></button></li>`)].join('');
+ const xs=Object.entries(OWX).flatMap(([c,l])=>l.map(i=>`CWE-${i} (${c})`));
+ $('#onote').innerHTML=t('owNote')(xs.join(LANG==='es'?', ':', ').replace(/, ([^,]*)$/,LANG==='es'?' y $1':' and $1'),owUrl(''))}
+$('#olist').addEventListener('click',e=>{const b=e.target.closest('[data-owl]');if(b)setOw(b.dataset.owl)});
 const q=$('#q'),res=$('#res');let hits=[],cur=0;
 function find(s){s=norm(s.trim());if(!s)return[];
+ const ow=s.replace(/^owasp\s*/,'').match(/^a0?(\d{1,2})(?::?\s*(?:20)?25)?$/);
+ if(ow){const c='A'+String(+ow[1]).padStart(2,'0');if(OW[c])return[{ow:c},...N.filter(n=>n.w===c).sort((a,b)=>(a.t||99)-(b.t||99)||'PCBVX'.indexOf(a.a)-'PCBVX'.indexOf(b.a)).slice(0,7).map(n=>({n}))]}
+ if(/^owasp/.test(s))return Object.keys(OW).map(c=>({ow:c}));
  const cve=s.match(/^cve-\d{4}-\d+$/);if(cve){const out=[];for(const n of N)for(const o of n.o)if(o[0]&&o[0].toLowerCase()===s)out.push({n,why:o[0]});return out.slice(0,8)}
  const m=s.match(/^(?:cwe)?[-\s]?(\d+)$/);if(m){const ex=byId[m[1]];return[...(ex?[{n:ex}]:[]),...N.filter(n=>n.i!==m[1]&&n.i.startsWith(m[1])).slice(0,7).map(n=>({n}))]}
  const ts=s.split(/\s+/),nn=n=>norm(n.n);return N.filter(n=>ts.every(w=>n.lc.includes(w))).sort((a,b)=>((nn(a).indexOf(ts[0])+1||99)-(nn(b).indexOf(ts[0])+1||99))||a.n.length-b.n.length).slice(0,8).map(n=>({n}))}
-function showRes(){res.innerHTML=hits.length?hits.map((h,i)=>`<li><button role="option" data-id="${h.n.i}" aria-selected="${i===cur}"><b>CWE-${h.n.i}</b><span>${esc(h.n.n)}${h.why?`<small>${t('realEx')} ${esc(h.why)}</small>`:`<small>${ABS[h.n.a][LANG]} · ${esc(PIL[h.n.pl][LANG])}</small>`}</span></button></li>`).join(''):`<li class="note" style="padding:8px 10px">${t('noRes')}</li>`;res.hidden=!q.value.trim()}
+function showRes(){res.innerHTML=hits.length?hits.map((h,i)=>h.ow?`<li><button role="option" data-ow="${h.ow}" aria-selected="${i===cur}"><b>${h.ow}</b><span>${esc(OW[h.ow][LANG])}<small>${t('owRes')(N.filter(n=>n.w===h.ow).length)}</small></span></button></li>`:`<li><button role="option" data-id="${h.n.i}" aria-selected="${i===cur}"><b>CWE-${h.n.i}</b><span>${esc(h.n.n)}${h.why?`<small>${t('realEx')} ${esc(h.why)}</small>`:`<small>${ABS[h.n.a][LANG]} · ${esc(PIL[h.n.pl][LANG])}</small>`}</span></button></li>`).join(''):`<li class="note" style="padding:8px 10px">${t('noRes')}</li>`;res.hidden=!q.value.trim()}
 q.addEventListener('input',()=>{hits=find(q.value);cur=0;showRes()});
 q.addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!hits.length)return;cur=(cur+(e.key==='ArrowDown'?1:-1)+hits.length)%hits.length;showRes()}
- else if(e.key==='Enter'&&hits[cur]){pick(hits[cur].n.i)}else if(e.key==='Escape'){e.stopPropagation();res.hidden=true;q.blur()}});
-res.addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b)pick(b.dataset.id)});
+ else if(e.key==='Enter'&&hits[cur]){hits[cur].ow?pickOw(hits[cur].ow):pick(hits[cur].n.i)}else if(e.key==='Escape'){e.stopPropagation();res.hidden=true;q.blur()}});
+res.addEventListener('click',e=>{const o=e.target.closest('button[data-ow]');if(o){pickOw(o.dataset.ow);return}const b=e.target.closest('button[data-id]');if(b)pick(b.dataset.id)});
 function pick(id){res.hidden=true;q.value='';hits=[];select(id)}
+function pickOw(c){res.hidden=true;q.value='';hits=[];q.blur();setOw(c,true)}
 document.addEventListener('click',e=>{if(!e.target.closest('.sbox'))res.hidden=true});
 document.addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement!==q){e.preventDefault();q.focus()}else if(e.key==='Escape'&&sel&&document.activeElement!==q)close()});
 new MutationObserver(theme).observe(root,{attributes:true,attributeFilter:['data-theme']});
